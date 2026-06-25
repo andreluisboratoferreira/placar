@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>Chaveamento do Torneio</title>
+</head>
+<body>
+
+    <div class="container">
+        <h1 class="titulo">Chaveamento Dinâmico</h1>
+        <button class="btn-add" onclick="window.location.href='index.html'">Voltar</button>
+        
+        <div id="chavesTorneio" class="torneio-bracket"></div>
+
+        <div class="container-artilharia">
+            <h2>⚽ Classificação de Artilheiros</h2>
+            <ul id="listaArtilheiros"></ul>
+        </div>
+    </div>
+
+    <div id="modalPlacar" class="modal escondido">
+        <div class="modal-conteudo-placar">
+            <h3 class="h3-modal">Controle do Jogo</h3>
+            
+            <div class="confronto-inputs">
+                <div class="campo-placar">
+                    <span id="labelTime1" style="color: white; font-weight: bold; font-size: 18px;"></span>
+                    <span id="golsExibicao1" style="color: #28a745; font-size: 32px; font-weight: bold; margin: 10px 0;">0</span>
+                    <button id="btnGolTime1" class="btn-ia" style="background-color: #28a745;">+ GOL</button>
+                </div>
+                
+                <span style="color: red; font-weight: bold; font-size: 28px; margin: 0 20px;">X</span>
+                
+                <div class="campo-placar">
+                    <span id="labelTime2" style="color: white; font-weight: bold; font-size: 18px;"></span>
+                    <span id="golsExibicao2" style="color: #28a745; font-size: 32px; font-weight: bold; margin: 10px 0;">0</span>
+                    <button id="btnGolTime2" class="btn-ia" style="background-color: #28a745;">+ GOL</button>
+                </div>
+            </div>
+            
+            <button id="btnFinalizarPartida" class="ok-modal" style="background-color: #ff3f3f; color: white;">Finalizar Partida</button>
+        </div>
+    </div>
+
+    <div id="modalQuemMarcou" class="modal escondido">
+        <div class="modal-conteudo-pequeno">
+            <h3 class="h3-modal">Quem fez o gol?</h3>
+            <p style="color: #aaa;" id="infoGolAtual"></p>
+            <select id="selectJogadores" class="input-modal" style="background-color: #222; color: white; border: 1px solid #555;"></select>
+            <button id="btnConfirmarGol" class="ok-modal">Confirmar Gol</button>
+        </div>
+    </div>
+
+    <div id="modalCampeao" class="modal escondido">
+        <div class="modal-conteudo-campeao">
+            <h2 class="titulo-campeao">🏆 CAMPEÃO 🏆</h2>
+            <div class="trofeu">🏆</div>
+            <h1 id="nomeCampeao" class="nome-campeao"></h1>
+            <button class="ok" onclick="window.location.href='index.html'">Jogar Novamente</button>
+            <button class="ok" id="btnVerEstatistias" style="background-color: #555; color: white; margin-top: 10px;">Ver Estatísticas</button>
+        </div>
+    </div>
+
+    <script>
+        const chavesTorneioHTML = document.getElementById('chavesTorneio');
+        const modalCampeao = document.getElementById('modalCampeao');
+        const nomeCampeaoHTML = document.getElementById('nomeCampeao');
+        const listaArtilheirosHTML = document.getElementById('listaArtilheiros');
+        const btnVerEstatistias = document.getElementById('btnVerEstatistias');
+        
+        const modalPlacar = document.getElementById('modalPlacar');
+        const labelTime1 = document.getElementById('labelTime1');
+        const labelTime2 = document.getElementById('labelTime2');
+        const golsExibicao1 = document.getElementById('golsExibicao1');
+        const golsExibicao2 = document.getElementById('golsExibicao2');
+        
+        const btnGolTime1 = document.getElementById('btnGolTime1');
+        const btnGolTime2 = document.getElementById('btnGolTime2');
+        const btnFinalizarPartida = document.getElementById('btnFinalizarPartida');
+
+        const modalQuemMarcou = document.getElementById('modalQuemMarcou');
+        const infoGolAtual = document.getElementById('infoGolAtual');
+        const selectJogadores = document.getElementById('selectJogadores');
+        const btnConfirmarGol = document.getElementById('btnConfirmarGol');
+
+        const dadosTorneio = JSON.parse(localStorage.getItem('dadosTorneioCompleto')) || {};
+        const jogadoresPorTime = dadosTorneio.times || {};
+        const listaTimesValidos = Object.keys(jogadoresPorTime);
+
+        let estruturaTorneio = [];
+        let artilharia = {};
+
+        let faseSelecionadaIdx = null;
+        let jogoSelecionadoId = null;
+        let timeDoGolAtual = "";
+
+        if (listaTimesValidos.length >= 2) {
+            inicializarTorneio();
+        } else {
+            chavesTorneioHTML.innerHTML = "<p style='color:white;'>Nenhum jogador encontrado. Volte e adicione times.</p>";
+        }
+
+        function inicializarTorneio() {
+            const t = [...listaTimesValidos].sort(() => Math.random() - 0.5);
+            let totalTimes = t.length;
+            let fases = [];
+
+            if (totalTimes <= 2) {
+                fases = ["Final"];
+            } else if (totalTimes <= 4) {
+                fases = ["Semifinal", "Final"];
+            } else {
+                fases = ["Quartas de Final", "Semifinal", "Final"];
+            }
+
+            fases.forEach((nomeFase, indexFase) => {
+                estruturaTorneio.push({
+                    nome: nomeFase,
+                    jogos: []
+                });
+
+                if (indexFase === 0) {
+                    let jId = 1;
+                    for (let i = 0; i < t.length; i += 2) {
+                        estruturaTorneio[indexFase].jogos.push({
+                            id: jId++,
+                            time1: t[i],
+                            time2: t[i + 1] || null,
+                            placar1: t[i + 1] ? 0 : null,
+                            placar2: t[i + 1] ? 0 : null,
+                            vencedor: t[i + 1] ? null : t[i]
+                        });
+                    }
+                } else {
+                    let jId = 1;
+                    let numJogosFase = Math.ceil(estruturaTorneio[indexFase - 1].jogos.length / 2);
+                    for (let i = 0; i < numJogosFase; i++) {
+                        estruturaTorneio[indexFase].jogos.push({
+                            id: jId++,
+                            time1: "Aguardando...",
+                            time2: "Aguardando...",
+                            placar1: null,
+                            placar2: null,
+                            vencedor: null
+                        });
+                    }
+                }
+            });
+
+            renderizarTorneio();
+            renderizarArtilharia();
+        }
+
+        function renderizarTorneio() {
+            chavesTorneioHTML.innerHTML = "";
+
+            estruturaTorneio.forEach((fase, indexFase) => {
+                const coluna = document.createElement('div');
+                coluna.className = 'fase-coluna';
+                
+                const tituloFase = document.createElement('h3');
+                tituloFase.textContent = fase.nome;
+                coluna.appendChild(tituloFase);
+
+                fase.jogos.forEach((jogo) => {
+                    const card = document.createElement('div');
+                    card.className = 'card-confronto';
+                    
+                    let exibicaoPlacar1 = jogo.placar1 !== null ? jogo.placar1 : "-";
+                    let exibicaoPlacar2 = jogo.placar2 !== null ? jogo.placar2 : "-";
+                    
+                    if (jogo.time2 === null) {
+                        exibicaoPlacar1 = "";
+                        exibicaoPlacar2 = "";
+                    } else if (jogo.time1 !== "Aguardando..." && jogo.time2 !== "Aguardando...") {
+                        card.classList.add('clicavel');
+                    }
+
+                    card.innerHTML = `
+                        <h4>Jogo ${jogo.id}</h4>
+                        <div class="times-confronto">
+                            <div class="linha-time">
+                                <span>${jogo.time1}</span>
+                                <span class="placar-num">${exibicaoPlacar1}</span>
+                            </div>
+                            <span class="vs">${jogo.time2 === null ? "AVANÇOU" : "VS"}</span>
+                            <div class="linha-time">
+                                <span>${jogo.time2 ? jogo.time2 : ""}</span>
+                                <span class="placar-num">${exibicaoPlacar2}</span>
+                            </div>
+                        </div>
+                    `;
+
+                    if (jogo.time2 !== null && jogo.time1 !== "Aguardando..." && jogo.time2 !== "Aguardando...") {
+                        card.addEventListener('click', () => abrirModalPlacar(indexFase, jogo.id));
+                    }
+
+                    coluna.appendChild(card);
+                });
+
+                chavesTorneioHTML.appendChild(coluna);
+            });
+        }
+
+        function abrirModalPlacar(indexFase, jogoId) {
+            faseSelecionadaIdx = indexFase;
+            jogoSelecionadoId = jogoId;
+            const jogo = estruturaTorneio[indexFase].jogos.find(j => j.id === jogoId);
+
+            labelTime1.textContent = jogo.time1;
+            labelTime2.textContent = jogo.time2;
+            golsExibicao1.textContent = jogo.placar1;
+            golsExibicao2.textContent = jogo.placar2;
+
+            modalPlacar.classList.remove('escondido');
+        }
+
+        btnGolTime1.addEventListener('click', () => {
+            timeDoGolAtual = labelTime1.textContent;
+            abrirModalQuemMarcou();
+        });
+
+        btnGolTime2.addEventListener('click', () => {
+            timeDoGolAtual = labelTime2.textContent;
+            abrirModalQuemMarcou();
+        });
+
+        function abrirModalQuemMarcou() {
+            infoGolAtual.textContent = `Gol do time: ${timeDoGolAtual}`;
+            selectJogadores.innerHTML = "";
+            
+            const listaJogadoresDoTime = jogadoresPorTime[timeDoGolAtual] || [];
+            listaJogadoresDoTime.forEach(jogador => {
+                const opt = document.createElement('option');
+                opt.value = `${jogador} (${timeDoGolAtual})`;
+                opt.textContent = jogador;
+                selectJogadores.appendChild(opt);
+            });
+
+            modalQuemMarcou.classList.remove('escondido');
+        }
+
+        btnConfirmarGol.addEventListener('click', () => {
+            const jogo = estruturaTorneio[faseSelecionadaIdx].jogos.find(j => j.id === jogoSelecionadoId);
+            const jogadorSelecionado = selectJogadores.value;
+            
+            if (jogadorSelecionado) {
+                artilharia[jogadorSelecionado] = (artilharia[jogadorSelecionado] || 0) + 1;
+            }
+
+            if (timeDoGolAtual === jogo.time1) {
+                jogo.placar1++;
+                golsExibicao1.textContent = jogo.placar1;
+            } else {
+                jogo.placar2++;
+                golsExibicao2.textContent = jogo.placar2;
+            }
+
+            modalQuemMarcou.classList.add('escondido');
+            renderizarArtilharia();
+        });
+
+        btnFinalizarPartida.addEventListener('click', () => {
+            const jogo = estruturaTorneio[faseSelecionadaIdx].jogos.find(j => j.id === jogoSelecionadoId);
+
+            if (jogo.placar1 === jogo.placar2) {
+                alert("Empates não são permitidos! Faça mais um gol de desempate na prorrogação.");
+                return;
+            }
+
+            jogo.vencedor = jogo.placar1 > jogo.placar2 ? jogo.time1 : jogo.time2;
+            modalPlacar.classList.add('escondido');
+            
+            atualizarProximaFase(faseSelecionadaIdx, jogoSelecionadoId, jogo.vencedor);
+            renderizarTorneio();
+        });
+
+        function atualizarProximaFase(indexFase, jogoId, vencedor) {
+            const proximaFase = estruturaTorneio[indexFase + 1];
+            
+            if (!proximaFase) {
+                nomeCampeaoHTML.textContent = vencedor;
+                modalCampeao.classList.remove('escondido');
+                return;
+            }
+
+            const proximoJogoId = Math.ceil(jogoId / 2);
+            const proximoJogo = proximaFase.jogos.find(j => j.id === proximoJogoId);
+
+            if (jogoId % 2 !== 0) {
+                proximoJogo.time1 = vencedor;
+                proximoJogo.placar1 = 0;
+            } else {
+                proximoJogo.time2 = vencedor;
+                proximoJogo.placar2 = 0;
+            }
+        }
+
+        function renderizarArtilharia() {
+            listaArtilheirosHTML.innerHTML = "";
+            const ordenados = Object.entries(artilharia).sort((a, b) => b[1] - a[1]);
+
+            if (ordenados.length === 0) {
+                listaArtilheirosHTML.innerHTML = "<li style='color: #aaa;'>Nenhum gol marcado ainda.</li>";
+                return;
+            }
+
+            ordenados.forEach(([jogador, gols]) => {
+                const item = document.createElement('li');
+                item.style.color = "white";
+                item.style.marginBottom = "5px";
+                item.innerHTML = `<strong>${jogador}</strong> — <span style="color: #28a745;">${gols} gol(s)</span>`;
+                listaArtilheirosHTML.appendChild(item);
+            });
+        }
+
+        btnVerEstatistias.addEventListener('click', () => {
+            modalCampeao.classList.add('escondido');
+        });
+    </script>
+</body>
+</html>

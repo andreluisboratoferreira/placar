@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>Placar Rocket Goal</title>
+</head>
+<body>
+
+    <div class="container">
+        <h1 class="titulo">Confrontos Rocket Goal</h1>
+        <div class="botoes-topo">
+            <button class="btn-add" id="add">Adicionar time +</button>
+            <button class="btn-ia" id="btnGerarTorneio">Gerar Chaveamento 🏆</button>
+        </div>
+        
+        <ul id="listaJogadores" class="lista-jogadores"></ul>
+    </div>
+
+    <div id="adicionar" class="modal escondido">
+        <div class="modal-conteudo-pequeno">
+            <h3 class="h3-modal">Preencha seu time</h3>
+            <input type="text" placeholder="Nome do Time" id="input" class="input-modal">
+            <button id="ok" class="ok-modal">Próximo</button>
+        </div>
+    </div>
+
+    <div id="modalJogador" class="modal escondido">
+        <div class="modal-conteudo-pequeno">
+            <h3 class="h3-modal">Adicione um Jogador</h3>
+            <p style="color: white; margin-bottom: 10px;" id="textoTimeAtual"></p>
+            <input type="text" placeholder="Nome do Jogador" id="inputJogador" class="input-modal">
+            <button id="okJogador" class="ok-modal">Adicionar</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
